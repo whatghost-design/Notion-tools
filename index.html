@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>小工具後台</title>
+<!-- 什麼鬼設計 whatghost_design — https://whatghostdesign.com -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1a1a;
+    --ink-soft: #6b6b6b;
+    --paper: #fafaf8;
+    --line: #e2e2de;
+    --hover: #f0f0ec;
+    --mono: "Space Mono", ui-monospace, monospace;
+    --sans: "Noto Sans TC", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  button { font: inherit; color: inherit; }
+
+  /* ---------- top bar ---------- */
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    height: 64px;
+    padding: 0 24px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand {
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+    text-decoration: none;
+  }
+  .bar h1 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .back {
+    border: none;
+    background: none;
+    padding: 8px 0;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+  .back:hover { color: var(--ink); }
+  .copy-btn {
+    height: 40px;
+    padding: 0 20px;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+    cursor: pointer;
+    font-weight: 500;
+    white-space: nowrap;
+    width: 100%;
+    height: 48px;
+  }
+  .copy-btn:hover { background: #000; }
+  .copy-btn.done { background: var(--paper); color: var(--ink); }
+
+  main {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  /* ---------- home: tool grid ---------- */
+  .intro h2 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 700;
+  }
+  .intro p {
+    margin: 0 0 40px;
+    color: var(--ink-soft);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 24px;
+  }
+  .card {
+    display: block;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+    background: #fff;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+  .card:hover { border-color: var(--ink); }
+  .card[disabled] { cursor: default; }
+  .card[disabled]:hover { border-color: var(--line); }
+  .thumb {
+    aspect-ratio: 500 / 212;
+    border-radius: 10px;
+    background: var(--hover);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+  .thumb iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    pointer-events: none;
+  }
+  .card h3 {
+    margin: 16px 0 2px;
+    font-size: 16px;
+  }
+  .card p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-soft);
+  }
+  .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    margin-left: 6px;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- editor ---------- */
+  /* full-bleed: settings column on the left, the widget alone on a blank
+     canvas filling the rest of the screen */
+  main.is-editor {
+    max-width: none;
+    padding: 0;
+  }
+  .editor {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    min-height: calc(100vh - 64px);
+  }
+  .editor .panel {
+    padding: 32px 24px;
+    border-right: 1px solid var(--line);
+  }
+  .stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 48px;
+    background: #ffffff;
+    transition: background-color 0.2s ease;
+  }
+  .stage.dark { background: #191919; }
+  .stage-frame {
+    width: 100%;
+    max-width: 520px;
+    aspect-ratio: 500 / 212;
+  }
+  .stage-frame iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: transparent;
+  }
+  .panel h2 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+  .group { margin-bottom: 32px; }
+
+  .swatches { display: flex; gap: 12px; flex-wrap: wrap; }
+  .swatch {
+    width: 64px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 15px;
+    outline-offset: 3px;
+  }
+  .swatch[aria-pressed="true"] { outline: 2px solid var(--ink); }
+
+  .segment {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px;
+    background: #fff;
+  }
+  .segment button {
+    border: none;
+    background: none;
+    border-radius: 999px;
+    padding: 6px 16px;
+    min-height: 36px;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+  .segment button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .hint {
+    margin: 6px 0 0;
+    font-size: 12px;
+    color: var(--ink-soft);
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 32px;
+    transform: translate(-50%, 16px);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 760px) {
+    .bar { padding: 0 16px; gap: 12px; }
+    .bar h1 { font-size: 15px; }
+    main { padding: 32px 16px 64px; }
+    main.is-editor { padding: 0; }
+    /* phone: widget on top, settings below */
+    .editor { grid-template-columns: 1fr; min-height: 0; }
+    .editor .stage { order: -1; padding: 40px 16px; }
+    .editor .panel { border-right: 0; border-top: 1px solid var(--line); padding: 32px 16px; }
+    .brand-long { display: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="bar" id="bar"></header>
+  <main id="app"></main>
+  <div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  // Canonical host for the copied embed URL — always the live site, even
+  // when this page is opened locally for testing.
+  var EMBED_BASE = "https://tools.whatghostdesign.com/";
+
+  // Each tool = its folder + the settings its index.html reads from the URL.
+  // Adding a tool later: add an entry here, make the tool read the same params.
+  var TOOLS = [
+    {
+      id: "clock",
+      name: "電子時鐘",
+      desc: "點陣數字時鐘，可換配色與時制",
+      ratio: "500 / 212",
+      options: [
+        {
+          key: "theme", label: "配色", type: "swatch", def: "0",
+          // mirrors PALETTES in clock/index.html
+          choices: [
+            { v: "0", bg: "#c9c9c9", fg: "#020001", label: "灰黑" },
+            { v: "1", bg: "#fe7f12", fg: "#ffffff", label: "橘白" },
+            { v: "2", bg: "#ebebeb", fg: "#fe3929", label: "白紅" }
+          ]
+        },
+        {
+          key: "h24", label: "時制", type: "segment", def: "1",
+          choices: [{ v: "1", label: "24 小時制" }, { v: "0", label: "12 小時制" }]
+        },
+        {
+          key: "btn", label: "換色按鈕", type: "segment", def: "1",
+          hint: "滑鼠移到時鐘上才會出現，讓人在 Notion 裡直接換色",
+          choices: [{ v: "1", label: "顯示" }, { v: "0", label: "隱藏" }]
+        }
+      ]
+    },
+    { id: "analog", name: "指針時鐘", soon: true },
+    { id: "countdown", name: "年／月倒數", soon: true },
+    { id: "pomodoro", name: "番茄鐘", soon: true },
+    { id: "calendar", name: "日曆", soon: true },
+    { id: "stopwatch", name: "計時器", soon: true }
+  ];
+
+  var bar = document.getElementById("bar");
+  var app = document.getElementById("app");
+  var toast = document.getElementById("toast");
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    for (var k in attrs || {}) {
+      if (k === "text") node.textContent = attrs[k];
+      else if (k === "onclick") node.addEventListener("click", attrs[k]);
+      else node.setAttribute(k, attrs[k]);
+    }
+    (children || []).forEach(function (c) { if (c) node.appendChild(c); });
+    return node;
+  }
+
+  // only "theme" is always written (it's what pins the palette); other
+  // settings are left out when they match the tool's default
+  function queryFor(tool, state) {
+    var parts = [];
+    tool.options.forEach(function (o) {
+      if (o.key === "theme" || state[o.key] !== o.def) parts.push(o.key + "=" + state[o.key]);
+    });
+    return parts.length ? "?" + parts.join("&") : "";
+  }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(function () { toast.classList.remove("show"); }, 1800);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = el("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      ok ? resolve() : reject();
+    });
+  }
+
+  // ---------- home ----------
+  function renderHome() {
+    document.title = "小工具後台";
+    bar.innerHTML = "";
+    bar.appendChild(el("span", { class: "brand", text: "whatghost_design" }));
+    bar.appendChild(el("span", { class: "brand brand-long", text: "/ Notion 小工具" }));
+
+    app.innerHTML = "";
+    app.className = "";
+    app.appendChild(el("div", { class: "intro" }, [
+      el("h2", { text: "選一個小工具" }),
+      el("p", { text: "調好樣式後複製網址，在 Notion 輸入 /embed 貼上就完成了。" })
+    ]));
+
+    var grid = el("div", { class: "grid" });
+    TOOLS.forEach(function (t) {
+      var thumb = el("div", { class: "thumb" });
+      if (t.soon) {
+        thumb.textContent = "COMING SOON";
+      } else {
+        thumb.appendChild(el("iframe", { src: t.id + "/index.html?theme=0&btn=0", tabindex: "-1", title: t.name }));
+      }
+      var title = el("h3", { text: t.name });
+      if (t.soon) title.appendChild(el("span", { class: "tag", text: "製作中" }));
+      var card = el("button", {
+        class: "card",
+        type: "button",
+        onclick: function () { if (!t.soon) location.hash = "#/" + t.id; }
+      }, [thumb, title, el("p", { text: t.desc || "敬請期待" })]);
+      if (t.soon) card.setAttribute("disabled", "");
+      grid.appendChild(card);
+    });
+    app.appendChild(grid);
+  }
+
+  // ---------- editor ----------
+  function renderEditor(tool) {
+    document.title = tool.name + "｜小工具後台";
+    var state = {};
+    tool.options.forEach(function (o) { state[o.key] = o.def; });
+    var darkStage = false;
+
+    // top bar: back · title
+    bar.innerHTML = "";
+    var copyBtn = el("button", { class: "copy-btn", type: "button", text: "複製網址" });
+    bar.appendChild(el("button", {
+      class: "back", type: "button", text: "← 所有小工具",
+      onclick: function () { location.hash = "#/"; }
+    }));
+    bar.appendChild(el("h1", { text: tool.name }));
+
+    var iframe = el("iframe", { title: tool.name + "預覽" });
+    var frame = el("div", { class: "stage-frame" }, [iframe]);
+    frame.style.aspectRatio = tool.ratio;
+    var stage = el("div", { class: "stage" }, [frame]);
+
+    function embedUrl() { return EMBED_BASE + tool.id + "/" + queryFor(tool, state); }
+
+    function refresh() {
+      iframe.src = tool.id + "/index.html" + queryFor(tool, state);
+      app.querySelectorAll("[data-key]").forEach(function (b) {
+        b.setAttribute("aria-pressed", state[b.dataset.key] === b.dataset.v ? "true" : "false");
+      });
+      stage.classList.toggle("dark", darkStage);
+      app.querySelectorAll("[data-stage]").forEach(function (b) {
+        b.setAttribute("aria-pressed", (b.dataset.stage === "dark") === darkStage ? "true" : "false");
+      });
+    }
+
+    var panel = el("div", { class: "panel" });
+    tool.options.forEach(function (o) {
+      var row;
+      if (o.type === "swatch") {
+        row = el("div", { class: "swatches" });
+        o.choices.forEach(function (c) {
+          var b = el("button", {
+            class: "swatch", type: "button", "data-key": o.key, "data-v": c.v,
+            "aria-label": c.label, title: c.label, text: "12",
+            onclick: function () { state[o.key] = c.v; refresh(); }
+          });
+          b.style.background = c.bg;
+          b.style.color = c.fg;
+          row.appendChild(b);
+        });
+      } else {
+        row = el("div", { class: "segment" });
+        o.choices.forEach(function (c) {
+          row.appendChild(el("button", {
+            type: "button", "data-key": o.key, "data-v": c.v, text: c.label,
+            onclick: function () { state[o.key] = c.v; refresh(); }
+          }));
+        });
+      }
+      panel.appendChild(el("div", { class: "group" }, [
+        el("h2", { text: o.label }),
+        row,
+        o.hint ? el("p", { class: "hint", text: o.hint }) : null
+      ]));
+    });
+
+    // preview-only: test the transparent corners on light/dark Notion pages
+    var stageSeg = el("div", { class: "segment" });
+    [["light", "淺色頁面"], ["dark", "深色頁面"]].forEach(function (p) {
+      stageSeg.appendChild(el("button", {
+        type: "button", "data-stage": p[0], text: p[1],
+        onclick: function () { darkStage = p[0] === "dark"; refresh(); }
+      }));
+    });
+    panel.appendChild(el("div", { class: "group" }, [
+      el("h2", { text: "預覽背景" }),
+      stageSeg,
+      el("p", { class: "hint", text: "只影響這裡的預覽，不會寫進網址" })
+    ]));
+    panel.appendChild(copyBtn);
+
+    copyBtn.addEventListener("click", function () {
+      copyText(embedUrl()).then(function () {
+        copyBtn.textContent = "已複製 ✓";
+        copyBtn.classList.add("done");
+        showToast("已複製，到 Notion 輸入 /embed 貼上");
+        setTimeout(function () {
+          copyBtn.textContent = "複製網址";
+          copyBtn.classList.remove("done");
+        }, 2000);
+      }, function () {
+        // clipboard blocked — fall back to a dialog the user can copy from
+        window.prompt("請手動複製這個網址：", embedUrl());
+      });
+    });
+
+    app.innerHTML = "";
+    app.className = "is-editor";
+    app.appendChild(el("div", { class: "editor" }, [
+      panel,
+      stage
+    ]));
+    refresh();
+  }
+
+  function route() {
+    var id = location.hash.replace(/^#\/?/, "");
+    var tool = TOOLS.filter(function (t) { return t.id === id && !t.soon; })[0];
+    window.scrollTo(0, 0);
+    tool ? renderEditor(tool) : renderHome();
+  }
+
+  window.addEventListener("hashchange", route);
+  route();
+})();
+</script>
+</body>
+</html>

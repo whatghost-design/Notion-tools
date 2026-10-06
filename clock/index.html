@@ -130,11 +130,26 @@
         return "#" + h(r) + h(g) + h(b);
       }
 
+      // URL settings from the studio (tools.whatghostdesign.com/) — each
+      // Notion embed carries its own config, so two embeds can differ.
+      //   theme=0|1|2  palette index; when present, localStorage is ignored
+      //   h24=0        12-hour display (default 24-hour)
+      //   btn=0        hide the hover color-cycle button
+      var params = new URLSearchParams(location.search);
+      var urlTheme = parseInt(params.get("theme"), 10);
+      var hasUrlTheme = !isNaN(urlTheme) && !!PALETTES[urlTheme];
+      var use24h = params.get("h24") !== "0";
+      if (params.get("btn") === "0") themeBtn.style.display = "none";
+
       var index = 0;
-      try {
-        var saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
-        if (!isNaN(saved) && PALETTES[saved]) index = saved;
-      } catch (e) {}
+      if (hasUrlTheme) {
+        index = urlTheme;
+      } else {
+        try {
+          var saved = parseInt(localStorage.getItem(STORAGE_KEY), 10);
+          if (!isNaN(saved) && PALETTES[saved]) index = saved;
+        } catch (e) {}
+      }
 
       var colors = { off: "", on: "" };
       function applyPalette(i) {
@@ -148,6 +163,8 @@
       themeBtn.addEventListener("click", function () {
         index = (index + 1) % PALETTES.length;
         applyPalette(index);
+        // an embed with ?theme= in its URL always reopens on that palette
+        if (hasUrlTheme) return;
         try {
           localStorage.setItem(STORAGE_KEY, index);
         } catch (e) {}
@@ -250,7 +267,12 @@
         ctx.clearRect(0, 0, panel.clientWidth, panel.clientHeight);
 
         var now = new Date();
-        var hh = pad(now.getHours());
+        var hours = now.getHours();
+        if (!use24h) hours = hours % 12 || 12;
+        // 12-hour mode drops the leading zero ("9:05", not "09:05")
+        var hh = use24h ? pad(hours) : "" + hours;
+        var layout = hh.length === 1 ? LAYOUT.slice(1) : LAYOUT;
+        if (hh.length === 1) hh = " " + hh;
         var mm = pad(now.getMinutes());
         var tickOn = now.getSeconds() % 2 === 0;
         var glyphs = {
@@ -273,16 +295,16 @@
           dot: FIXED_W.dot
         };
         var glyphColsNow = 0;
-        for (var wi = 0; wi < LAYOUT.length; wi++) {
+        for (var wi = 0; wi < layout.length; wi++) {
           if (wi > 0) glyphColsNow += 1;
-          glyphColsNow += widths[LAYOUT[wi]];
+          glyphColsNow += widths[layout[wi]];
         }
         var offColNow = Math.floor((grid.cols - glyphColsNow) / 2);
 
         var lit = {};
         var col = offColNow;
-        for (var i = 0; i < LAYOUT.length; i++) {
-          var key = LAYOUT[i];
+        for (var i = 0; i < layout.length; i++) {
+          var key = layout[i];
           var pattern = glyphs[key];
           var w = widths[key];
           for (var gr = 0; gr < GLYPH_ROWS; gr++) {
