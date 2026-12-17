@@ -34,8 +34,21 @@ h1{font-size:26px;margin:0 0 7px}p{margin:0 0 16px;color:#b0bfd4;line-height:1.5
 </div>
 <div id="toast"></div><div id="overlay"><div id="modal"></div></div>
 <div id="loadError">3D 引擎載入失敗。請確認網路連線後重新整理。<br>這個版本使用 Three.js r187 載入 3D 場景。</div>
+
+<script>
+window.addEventListener('error', (event) => {
+  const target = event.target;
+  if (target && target.tagName === 'SCRIPT') {
+    const box = document.getElementById('loadError');
+    if (box) {
+      box.style.display = 'block';
+      box.textContent = '遊戲程式載入失敗。請重新整理頁面；若仍無法啟動，請將這段錯誤訊息截圖回報。';
+    }
+  }
+});
+</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
+import * as THREE from './three.module.js';
 (()=>{
 'use strict';
 const canvas=document.getElementById('game');
